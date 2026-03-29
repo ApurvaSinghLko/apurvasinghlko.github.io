@@ -307,6 +307,11 @@
       padding: 20px;
       display: grid;
       gap: 12px;
+      overflow: visible;
+    }
+
+    .repo-section.glass {
+      overflow: visible;
     }
 
     .repo-head {
@@ -331,6 +336,16 @@
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
+      overflow: visible;
+    }
+
+    .repo-menu {
+      position: relative;
+      z-index: 20;
+    }
+
+    .repo-menu[open] {
+      z-index: 60;
     }
 
     .repo-btn {
@@ -345,11 +360,65 @@
       border-radius: 999px;
       font-size: 0.9rem;
       transition: transform 220ms ease, border-color 220ms ease, background 220ms ease;
+      cursor: pointer;
+      list-style: none;
+    }
+
+    .repo-btn::-webkit-details-marker {
+      display: none;
     }
 
     .repo-btn:hover {
       transform: translateY(-3px);
       border-color: var(--accent-0);
+    }
+
+    .repo-options {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      min-width: 190px;
+      background: #0e162b;
+      border: 1px solid #3a507c;
+      border-radius: 14px;
+      box-shadow: 0 18px 34px rgba(0, 0, 0, 0.45);
+      padding: 6px;
+      display: grid;
+      gap: 4px;
+      z-index: 80;
+    }
+
+    .repo-option {
+      display: block;
+      text-decoration: none;
+      color: #f4f8ff;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.88rem;
+      border: 1px solid #2a3f67;
+      background: #1b2b49;
+    }
+
+    .repo-option:hover {
+      background: #27406c;
+      border-color: #4f78be;
+    }
+
+    [data-theme="light"] .repo-options {
+      background: #ffffff;
+      border-color: #b5c8e8;
+      box-shadow: 0 14px 28px rgba(34, 54, 90, 0.22);
+    }
+
+    [data-theme="light"] .repo-option {
+      color: #0e1d39;
+      background: #eef4ff;
+      border-color: #c9d8f1;
+    }
+
+    [data-theme="light"] .repo-option:hover {
+      background: #dce9ff;
+      border-color: #9ab8e8;
     }
 
     @keyframes blobMorph {
@@ -552,6 +621,21 @@
     const repoGrid = document.getElementById("repoGrid");
     const repoStatus = document.getElementById("repoStatus");
 
+    function projectPathFromRepo(repo) {
+      const name = repo.name && String(repo.name).trim();
+      if (!name) return "/";
+      if (name === "ApurvaSinghLko") return "/";
+      return "/" + encodeURIComponent(name);
+    }
+
+    document.addEventListener("click", (event) => {
+      document.querySelectorAll(".repo-menu[open]").forEach((menu) => {
+        if (!menu.contains(event.target)) {
+          menu.removeAttribute("open");
+        }
+      });
+    });
+
     async function crawlRepos() {
       try {
         const res = await fetch("https://api.github.com/users/ApurvaSinghLko/repos?sort=updated&per_page=100");
@@ -564,13 +648,33 @@
         }
 
         repos.forEach((repo) => {
-          const a = document.createElement("a");
-          a.className = "repo-btn";
-          a.href = repo.html_url;
-          a.target = "_blank";
-          a.rel = "noopener noreferrer";
-          a.textContent = repo.name;
-          repoGrid.appendChild(a);
+          const details = document.createElement("details");
+          details.className = "repo-menu";
+
+          const summary = document.createElement("summary");
+          summary.className = "repo-btn";
+          summary.textContent = repo.name;
+
+          const options = document.createElement("div");
+          options.className = "repo-options";
+
+          const project = document.createElement("a");
+          project.className = "repo-option";
+          project.href = projectPathFromRepo(repo);
+          project.textContent = "Visit Project";
+
+          const repository = document.createElement("a");
+          repository.className = "repo-option";
+          repository.href = repo.html_url;
+          repository.target = "_blank";
+          repository.rel = "noopener noreferrer";
+          repository.textContent = "Visit Repository";
+
+          options.appendChild(project);
+          options.appendChild(repository);
+          details.appendChild(summary);
+          details.appendChild(options);
+          repoGrid.appendChild(details);
         });
 
         repoStatus.textContent = repos.length + " repositories found";
